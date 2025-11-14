@@ -9,9 +9,42 @@ import { initializeDatabase, testConnection } from "../services/database";
  */
 export function createServer() {
   const server = express();
+
+  // CORS configuration
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'http://localhost:5174',
+    process.env.FRONTEND_URL,
+  ].filter(Boolean) as string[];
+
+  server.use(cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, Postman, etc.)
+      if (!origin) {
+        return callback(null, true);
+      }
+      
+      // Check if origin is in allowed list
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        // In development, allow all origins
+        if (process.env.NODE_ENV !== 'production') {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+    exposedHeaders: ['Content-Type'],
+  }));
   
   // Middleware
-  server.use(cors());
+  // server.use(cors());
   server.use(express.json());
   
   // Routes
